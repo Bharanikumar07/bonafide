@@ -1,0 +1,18 @@
+a{
+    text-decoration:none;
+}
+ body {
+            background: #f8f9fa;
+        }
+        .navbar-brand img {
+            width: 48px; height: auto;
+        }
+        .section-title {
+            font-weight: 700;
+            color: #5a189a;
+        }
+        .card {
+            border: none;
+            border-radius: 0.6rem;
+            box-shadow: 0 2px 8px rgba(90, 24, 154, 0.07);
+        }

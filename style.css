@@ -16,3 +16,61 @@ a{
             border-radius: 0.6rem;
             box-shadow: 0 2px 8px rgba(90, 24, 154, 0.07);
         }
+        /* Add these styles to your existing style.css */
+
+/* Analysis specific styles */
+.btn-analysis {
+    background: linear-gradient(135deg, #5a189a, #7b2cbf);
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 5px;
+    transition: all 0.3s;
+}
+
+.btn-analysis:hover {
+    background: linear-gradient(135deg, #4a148c, #6a1b9a);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(90, 24, 154, 0.2);
+}
+
+.analysis-card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(90, 24, 154, 0.1);
+    transition: transform 0.3s;
+}
+
+.analysis-card:hover {
+    transform: translateY(-5px);
+}
+
+.count-badge {
+    background: #5a189a;
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+/* File upload styles */
+.file-upload-container {
+    border: 2px dashed #5a189a;
+    border-radius: 10px;
+    padding: 40px;
+    text-align: center;
+    background: #f9f5ff;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.file-upload-container:hover {
+    background: #f0e6ff;
+    border-color: #7b2cbf;
+}
+
+.file-upload-container.dragover {
+    background: #e6ccff;
+    border-color: #9d4edd;
+}

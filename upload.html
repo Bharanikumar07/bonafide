@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Analysis | RMK College</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-container {
+            flex: 1;
+        }
+        .upload-card {
+            max-width: 800px;
+            margin: 50px auto;
+            border-radius: 0.7rem;
+            padding: 30px;
+            box-shadow: 0 2px 15px rgba(90, 24, 154, 0.13);
+            background: white;
+        }
+        .instructions {
+            background: #f8f9ff;
+            border-left: 4px solid #5a189a;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .btn-custom {
+            background: #5a189a;
+            color: white;
+            padding: 10px 30px;
+        }
+        .btn-custom:hover {
+            background: #4a148c;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation (same as index.html) -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm py-2">
+        <div class="container">
+            <a href="index.html" class="navbar-brand d-flex align-items-center gap-2">
+                <img src="images.png" alt="Logo" height="40">
+                <span class="fw-bold text-primary fs-5">RMK College Help Desk</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <div class="container">
+            <div class="upload-card">
+                <h2 class="text-center mb-4 text-primary">Excel Analysis Portal</h2>
+                <p class="text-center text-muted mb-4">Upload student data Excel file to analyze dayscholar/hosteller statistics</p>
+                
+                <div class="instructions">
+                    <h5>📋 Required Excel Format:</h5>
+                    <ul>
+                        <li>File should be .xlsx or .xls format</li>
+                        <li>Must include these columns: <code>RollNumber, Name, Session, StudentType</code></li>
+                        <li><strong>Session</strong>: "FN" (Forenoon) or "AN" (Afternoon)</li>
+                        <li><strong>StudentType</strong>: "Dayscholar" or "Hosteller"</li>
+                    </ul>
+                    <p class="mb-0"><small>Download <a href="/sample-template" id="sampleLink">sample template</a></small></p>
+                </div>
+
+                <!-- Upload Form -->
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="mb-4">
+                        <label for="excelFile" class="form-label fw-bold">Select Excel File:</label>
+                        <input type="file" class="form-control" id="excelFile" name="excelFile" accept=".xlsx,.xls" required>
+                        <div class="form-text">Maximum file size: 10MB</div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-custom btn-lg">
+                            <span id="uploadText">Analyze Excel File</span>
+                            <span id="uploadSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        </button>
+                        <a href="index.html" class="btn btn-outline-secondary">Back to Dashboard</a>
+                    </div>
+                </form>
+
+                <!-- Results will appear here -->
+                <div id="results" class="mt-5" style="display: none;">
+                    <h4 class="text-success mb-4">Analysis Results</h4>
+                    <div id="resultsContent"></div>
+                    <div id="downloadSection" class="mt-4"></div>
+                </div>
+
+                <!-- Error Message -->
+                <div id="errorMsg" class="alert alert-danger mt-3" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white py-4 mt-auto border-top">
+        <div class="container text-center text-muted">
+            &copy; 2025 RMK Group of Institutions. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('uploadForm');
+            const resultsDiv = document.getElementById('results');
+            const resultsContent = document.getElementById('resultsContent');
+            const downloadSection = document.getElementById('downloadSection');
+            const errorMsg = document.getElementById('errorMsg');
+            const uploadText = document.getElementById('uploadText');
+            const uploadSpinner = document.getElementById('uploadSpinner');
+            
+            // Sample template download
+            document.getElementById('sampleLink').addEventListener('click', function(e) {
+                e.preventDefault();
+                const sampleData = [
+                    ['RollNumber', 'Name', 'Session', 'StudentType', 'Department', 'Semester'],
+                    ['111624102001', 'John Doe', 'FN', 'Dayscholar', 'CSE', '5'],
+                    ['111624102002', 'Jane Smith', 'AN', 'Hosteller', 'ECE', '5'],
+                    ['111624102003', 'Bob Johnson', 'FN', 'Hosteller', 'MECH', '5'],
+                    ['111624102004', 'Alice Brown', 'AN', 'Dayscholar', 'CIVIL', '5']
+                ];
+                
+                let csvContent = "data:text/csv;charset=utf-8,";
+                sampleData.forEach(row => {
+                    csvContent += row.join(",") + "\r\n";
+                });
+                
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", "student_data_sample.csv");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            });
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const fileInput = document.getElementById('excelFile');
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    showError('Please select an Excel file');
+                    return;
+                }
+                
+                // Show loading
+                uploadText.textContent = 'Analyzing...';
+                uploadSpinner.classList.remove('d-none');
+                errorMsg.style.display = 'none';
+                
+                const formData = new FormData();
+                formData.append('excelFile', file);
+                
+                try {
+                    const response = await fetch('/analyze', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        // Display results
+                        displayResults(result.data);
+                        resultsDiv.style.display = 'block';
+                        
+                        // Create download link
+                        downloadSection.innerHTML = `
+                            <a href="${result.downloadUrl}" class="btn btn-success">
+                                📥 Download Analysis Report (Excel)
+                            </a>
+                            <button onclick="window.print()" class="btn btn-outline-primary ms-2">
+                                🖨️ Print Report
+                            </button>
+                        `;
+                        
+                        // Scroll to results
+                        resultsDiv.scrollIntoView({ behavior: 'smooth' });
+                    } else {
+                        showError(result.error || 'Analysis failed');
+                    }
+                } catch (error) {
+                    showError('Server error: ' + error.message);
+                } finally {
+                    // Hide loading
+                    uploadText.textContent = 'Analyze Excel File';
+                    uploadSpinner.classList.add('d-none');
+                }
+            });
+            
+            function displayResults(data) {
+                let html = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">📊 Summary</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Total Students:</strong> ${data.summary.totalStudents}</p>
+                                    <p><strong>Dayscholars:</strong> ${data.summary.dayscholars}</p>
+                                    <p><strong>Hostellers:</strong> ${data.summary.hostellers}</p>
+                                    <p><strong>FN Session:</strong> ${data.summary.fnSession}</p>
+                                    <p><strong>AN Session:</strong> ${data.summary.anSession}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card mb-3">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">🔍 Detailed Counts</h5>
+                                </div>
+                                <div class="card-body">
+                `;
+                
+                // Add detailed counts
+                for (const [key, value] of Object.entries(data.counts)) {
+                    html += `<p class="mb-2"><strong>${key}:</strong> ${value}</p>`;
+                }
+                
+                html += `
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">📈 Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr class="table-light">
+                                            <th>Category</th>
+                                            <th>Count</th>
+                                            <th>Percentage</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                `;
+                
+                // Calculate percentages
+                const total = data.summary.totalStudents;
+                const categories = [
+                    { name: 'Dayscholar (FN)', value: data.counts.Dayscholar_FN },
+                    { name: 'Dayscholar (AN)', value: data.counts.Dayscholar_AN },
+                    { name: 'Hosteller (FN)', value: data.counts.Hosteller_FN },
+                    { name: 'Hosteller (AN)', value: data.counts.Hosteller_AN }
+                ];
+                
+                categories.forEach(cat => {
+                    const percentage = total > 0 ? ((cat.value / total) * 100).toFixed(1) : 0;
+                    html += `
+                        <tr>
+                            <td>${cat.name}</td>
+                            <td>${cat.value}</td>
+                            <td>${percentage}%</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                resultsContent.innerHTML = html;
+            }
+            
+            function showError(message) {
+                errorMsg.textContent = message;
+                errorMsg.style.display = 'block';
+                resultsDiv.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
